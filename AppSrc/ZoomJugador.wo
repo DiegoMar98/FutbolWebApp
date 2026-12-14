@@ -159,6 +159,11 @@ Object oZoomJugador is a cWebView
         Get Server to hoDD
         Get GetNavigateData to NavigateData
         Get HasRecord of hoDD to bHasRecord
+        // SPRINT 4 - PROTECCION DE NOMBRE Y APELLIDO
+        // Nuevo registro: editable
+        // Registro existente: solo lectura
+        WebSet pbReadOnly of ojugadorNombre to bHasRecord
+        WebSet pbReadOnly of ojugadorApellido to bHasRecord
 
         // let's hide all buttons and then Show the ones we want
         WebSet pbRender of oEditBtn to False
