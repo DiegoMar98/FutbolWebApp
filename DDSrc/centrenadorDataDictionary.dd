@@ -24,5 +24,19 @@ Class centrenadorDataDictionary is a DataDictionary
         Set Protect_Key_State to True
 
     End_Procedure
+    
+    
+Procedure Save_Main_File
+
+    // Si no hay equipo asignado, guardar NULL en MariaDB
+    If (entrenador.EquipoID = 0) Begin
+        Set_Attribute DF_FIELD_IS_NULL of entrenador.File_Number ;
+            (RefTable(entrenador.EquipoID)) to True
+    End
+
+    Forward Send Save_Main_File
+
+End_Procedure
+
 
 End_Class
