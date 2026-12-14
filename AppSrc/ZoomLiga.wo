@@ -1,4 +1,4 @@
-﻿// E:\DataFlex Projects\FutbolWebApp\AppSrc\ZoomLiga.wo
+// E:\DataFlex Projects\FutbolWebApp\AppSrc\ZoomLiga.wo
 // ZoomLiga
 //
 
@@ -78,11 +78,11 @@ Object oZoomLiga is a cWebView
             Set piColumnIndex to 0
             Set peLabelPosition to lpTop
             Set psLabel to "Máximo de equipos"
+
         End_Object
-        
-        
+
         // ==================================
-        // DETALLE EQUIPOS
+        // SPRINT 2 - LISTADO DE EQUIPOS
         // ==================================
 
         Object oListaEquipos is a cWebList
@@ -108,25 +108,8 @@ Object oZoomLiga is a cWebView
 
         End_Object
 
-        
-        // ==================================
-        // BOTON VER EQUIPOS
-        // ==================================
-
-//        Object oVerEquipos is a cWebButton
-//            Set psCaption to "Ver equipos"
-//            Set piColumnSpan to 12
-//            Set piColumnIndex to 0
-//
-//            WebRegisterPath ntNavigateForward oSelectEquipo
-//
-//            Procedure OnClick
-//                Send NavigatePath
-//            End_Procedure
-//        End_Object
-     
-
     End_Object // Cierra oWebMainPanel
+
 
     Object oActionGroup is a cWebMenuGroup
 
@@ -181,6 +164,11 @@ Object oZoomLiga is a cWebView
         Get Server to hoDD
         Get GetNavigateData to NavigateData
         Get HasRecord of hoDD to bHasRecord
+        
+        // SPRINT 4 - PROTECCION DE NOMBRE
+        // Nuevo registro: editable
+        // Registro existente: solo lectura
+        WebSet pbReadOnly of oligaNombre to bHasRecord
 
         // let's hide all buttons and then Show the ones we want
         WebSet pbRender of oEditBtn to False
