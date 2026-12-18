@@ -9,6 +9,7 @@ Use cWebMenuItem.pkg
 Use cWebColumnButton.pkg
 Use cWebColumn.pkg
 Use ZoomJugadorPosicion.wo
+Use cWebButton.pkg
 
 Use cligaDataDictionary.dd
 Use cequipoDataDictionary.dd
@@ -38,23 +39,30 @@ Object oSelectJugadorPosicion is a cWebView
     Object oposicion_DD is a cposicionDataDictionary
     End_Object 
 
+    
     Object ojugadorposicion_DD is a cjugadorposicionDataDictionary
-        Set DDO_Server To ojugador_DD
-        Set DDO_Server To oposicion_DD
-    End_Object 
+        Set DDO_Server to ojugador_DD
+        Set DDO_Server to oposicion_DD
+
+        // SPRINT 5 - Filtrar por el jugador seleccionado
+        Set Constrain_File to jugador.File_Number
+    End_Object
+ 
 
     Set Main_DD To ojugadorposicion_DD
     Set Server  To ojugadorposicion_DD
 
 
     Object oList is a cWebList
-        Set piColumnSpan to 0
+        Set piColumnSpan to 12
+        Set piHeight to 220
         Set psCSSClass to "MobileList"
         Set pbServerOnRowClick to False
-        Set pbFillHeight to True
+        Set pbFillHeight to False
         Set pbShowHeader to True
         Set piSortColumn to 0
         Set pbColumnSortable to True
+        Set piColumnIndex to 0
 
         Object ojugadorposicionID is a cWebColumn
             Entry_Item jugadorposicion.ID
@@ -147,7 +155,184 @@ Error DFERR_PROGRAM "NavigateForward to this from-parent child Select view not y
             Move True to NavigateData.bReadOnly
         End_Procedure
 
-    End_Object 
+    End_Object
+    
+    
+    // ==================================
+    // SPRINT 5 - TODAS LAS POSICIONES
+    // ==================================
+
+    Object oListaTodasPosiciones is a cWebList
+        Set Server to oposicion_DD
+
+        Set piColumnSpan to 12
+        Set pbFillHeight to False
+        Set piHeight to 220
+        Set pbShowHeader to True
+        Set pbServerOnRowClick to False
+        Set pbColumnSortable to False
+        Set piColumnIndex to 0
+
+        Object oColumnaPosicion is a cWebColumn
+            Entry_Item posicion.Nombre
+            Set psCaption to "Todas las posiciones"
+            Set piWidth to 300
+        End_Object
+
+    End_Object
+    
+    
+    // ==================================
+    // SPRINT 5 - AÑADIR POSICION
+    // ==================================
+
+    Object oBtnAnadirPosicion is a cWebButton
+        Set psCaption to "Añadir Posición"
+        Set piColumnSpan to 12
+        Set piColumnIndex to 0
+        
+        Procedure OnClick
+            String sRowId
+            RowID riPosicion
+            Integer iJugadorID iPosicionID
+            Boolean bEncontrado bError
+        
+            // 1. Comprobar el jugador seleccionado
+            Get Field_Current_Value of ojugador_DD ;
+                Field jugador.ID to iJugadorID
+        
+            If (iJugadorID <= 0) Begin
+                Send ShowInfoBox "No hay un jugador seleccionado."
+                Procedure_Return
+            End
+        
+            // 2. Obtener la posicion seleccionada
+            WebGet psCurrentRowId of oListaTodasPosiciones to sRowId
+        
+            If (sRowId = "") Begin
+                Send ShowInfoBox "Selecciona una posicion primero."
+                Procedure_Return
+            End
+        
+            Move (DeserializeRowId(sRowId)) to riPosicion
+        
+            // 3. Preparar un registro nuevo en jugadorposicion
+            Send Clear of ojugadorposicion_DD
+        
+            // 4. Recuperar la posicion seleccionada
+            Send FindByRowId of oposicion_DD ;
+                posicion.File_Number riPosicion
+        
+            Get HasRecord of oposicion_DD to bEncontrado
+        
+            If (not(bEncontrado)) Begin
+                Send ShowInfoBox "No se ha encontrado la posicion."
+                Procedure_Return
+            End
+        
+            Get Field_Current_Value of oposicion_DD ;
+                Field posicion.ID to iPosicionID
+        
+            // 5. Establecer los campos de la asociacion
+            Set Field_Changed_Value of ojugadorposicion_DD ;
+                Field jugadorposicion.JugadorID to iJugadorID
+        
+            Set Field_Changed_Value of ojugadorposicion_DD ;
+                Field jugadorposicion.PosicionID to iPosicionID
+        
+            // 6. Validar antes de guardar
+            Get Request_Validate of ojugadorposicion_DD to bError
+        
+            If (bError) Begin
+                Procedure_Return
+            End
+        
+            // 7. Guardar la asociacion
+            Send Request_Save of ojugadorposicion_DD
+            Move (Err) to bError
+        
+            If (not(bError)) Begin
+                Send RefreshListFromDD of oList
+                Send ShowInfoBox "Posicion añadida correctamente."
+            End
+        
+        End_Procedure
+
+
+    End_Object
+    
+    
+    // ==================================
+    // SPRINT 5 - ELIMINAR POSICION
+    // ==================================
+
+    Object oBtnEliminarPosicion is a cWebButton
+        Set psCaption to "Eliminar Posición"
+        Set piColumnSpan to 12
+        Set piColumnIndex to 0
+
+        
+        Procedure OnClick
+            String sRowId
+            RowID riAsociacion
+            Integer iJugadorID iJugadorAsociacion
+            Boolean bEncontrado bError
+        
+            // 1. Guardar el jugador que estamos editando
+            Get Field_Current_Value of ojugador_DD ;
+                Field jugador.ID to iJugadorID
+        
+            If (iJugadorID <= 0) Begin
+                Send ShowInfoBox "No hay un jugador seleccionado."
+                Procedure_Return
+            End
+        
+            // 2. Obtener la asociacion seleccionada
+            WebGet psCurrentRowId of oList to sRowId
+        
+            If (sRowId = "") Begin
+                Send ShowInfoBox "Selecciona una posicion asignada."
+                Procedure_Return
+            End
+        
+            Move (DeserializeRowId(sRowId)) to riAsociacion
+        
+            // 3. Localizar la asociacion en su Data Dictionary
+            Send FindByRowId of ojugadorposicion_DD ;
+                jugadorposicion.File_Number riAsociacion
+        
+            Get HasRecord of ojugadorposicion_DD to bEncontrado
+        
+            If (not(bEncontrado)) Begin
+                Send ShowInfoBox "No se ha encontrado la asociacion."
+                Procedure_Return
+            End
+        
+            // 4. Comprobar que pertenece al jugador actual
+            Get Field_Current_Value of ojugadorposicion_DD ;
+                Field jugadorposicion.JugadorID to iJugadorAsociacion
+        
+            If (iJugadorAsociacion <> iJugadorID) Begin
+                Send ShowInfoBox "La posicion no pertenece al jugador seleccionado."
+                Procedure_Return
+            End
+        
+            // 5. Eliminar solamente la asociacion
+            Move False to Err
+            Send Request_Delete of ojugadorposicion_DD
+            Move (Err) to bError
+        
+            If (not(bError)) Begin
+                Send RefreshListFromDD of oList
+                Send ShowInfoBox "Posicion eliminada correctamente."
+            End
+
+        End_Procedure
+
+    End_Object
+
+
+
 
     Object oActionGroup is a cWebMenuGroup
 
