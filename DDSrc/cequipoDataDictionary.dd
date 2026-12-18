@@ -8,9 +8,10 @@ Open liga
 Class cequipoDataDictionary is a DataDictionary
     
     Procedure Construct_Object
+        
         Forward Send Construct_Object
+        
         Set Main_File to equipo.File_Number
-
         Set Add_Server_File to liga.File_Number
 
         Set Add_Client_File to entrenador.File_Number
@@ -28,6 +29,24 @@ Class cequipoDataDictionary is a DataDictionary
         Set Key_Field_State Field equipo.ID to True
         Set Protect_Key_State to True
 
+    End_Procedure
+    
+    
+    // ==================================
+    // CONTADOR AUTOMATICO DE EQUIPOS
+    // ==================================
+
+    Procedure Backout
+        Forward Send Backout
+
+        Subtract 1 from liga.Equipos
+    End_Procedure
+
+
+    Procedure Update
+        Forward Send Update
+
+        Add 1 to liga.Equipos
     End_Procedure
 
 End_Class

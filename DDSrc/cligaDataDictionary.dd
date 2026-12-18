@@ -26,5 +26,23 @@ Class cligaDataDictionary is a DataDictionary
         Set Protect_Key_State to True
 
     End_Procedure
+    
+    
+    // ==================================
+    // VALIDACION DEL LIMITE DE EQUIPOS
+    // ==================================
+
+    Function Validate_Save Returns Integer
+        Integer iError
+
+        // Comprobar que la liga no supera su capacidad
+        If (liga.Equipos > liga.EquiposMax) Begin
+            Error DFERR_OPERATOR "La liga ha alcanzado el numero maximo de equipos permitidos"
+        End
+
+        Forward Get Validate_Save to iError
+        Function_Return iError
+    End_Function
+
 
 End_Class
