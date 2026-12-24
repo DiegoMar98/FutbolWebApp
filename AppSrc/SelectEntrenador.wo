@@ -8,6 +8,10 @@ Use cWebMenuGroup.pkg
 Use cWebMenuItem.pkg
 Use cWebColumnButton.pkg
 Use cWebColumn.pkg
+Use cWebGroup.pkg
+Use cWebForm.pkg
+Use cWebCombo.pkg
+Use cWebButton.pkg
 Use ZoomEntrenador.wo
 
 Use cligaDataDictionary.dd
@@ -31,10 +35,125 @@ Object oSelectEntrenador is a cWebView
 
     Object oentrenador_DD is a centrenadorDataDictionary
         Set DDO_Server To oequipo_DD
-    End_Object 
+        Procedure OnConstrain
+            String sNacionalidad sEquipo sLiga
+            Integer iEquipo iLiga
+            Forward Send OnConstrain
+            WebGet psValue of oFiltroNacionalidad to sNacionalidad
+            WebGet psValue of oFiltroEquipo to sEquipo
+            WebGet psValue of oFiltroLiga to sLiga
+            If (sNacionalidad <> "") Constrain entrenador.Nacionalidad eq sNacionalidad
+            If (sEquipo <> "") Begin
+                Move (Integer(sEquipo)) to iEquipo
+                Constrain entrenador.EquipoID eq iEquipo
+            End
+            If (sLiga <> "") Begin
+                Move (Integer(sLiga)) to iLiga
+                Set psSQLFilter to ("EquipoID IN (SELECT ID FROM equipo WHERE LigaID = " + String(iLiga) + ")")
+                Set pbUseDDSQLFilters to True
+            End
+            Else Begin
+                Set psSQLFilter to ""
+                Set pbUseDDSQLFilters to False
+            End
+        End_Procedure
+    End_Object
 
     Set Main_DD To oentrenador_DD
     Set Server  To oentrenador_DD
+
+    Procedure AplicarFiltros
+        Send Rebuild_Constraints of oentrenador_DD
+        Send RefreshListFromDD of oList
+    End_Procedure
+
+    Object oFilterPanel is a cWebGroup
+        Set pbShowBorder to False
+        Set pbShowCaption to False
+        Set piColumnSpan to 0
+        Set piColumnCount to 12
+
+        Object oFiltroNacionalidad is a cWebCombo
+            Set psLabel to "Nacionalidad"
+            Set peLabelPosition to lpTop
+            Set piColumnSpan to 4
+            Set pbServerOnChange to True
+
+            Procedure OnFill
+                Send AddComboItem "" "Todas"
+                Send File_Field_Fill_List to oentrenador_DD File_Field entrenador.Nacionalidad Self msg_ComboFillItem
+            End_Procedure
+
+            Procedure OnChange String sNewValue String sOldValue
+                Send AplicarFiltros of oSelectEntrenador
+            End_Procedure
+        End_Object
+
+        Object oFiltroEquipo is a cWebCombo
+            Set psLabel to "Equipo"
+            Set peLabelPosition to lpTop
+            Set piColumnSpan to 4
+            Set pbServerOnChange to True
+
+            Procedure OnFill
+                RowID riAnterior
+                Boolean bRestaurado
+                Send AddComboItem "" "Todos"
+                Move (GetRowID(equipo.File_Number)) to riAnterior
+                Clear equipo
+                Find gt equipo by 1
+                While (Found)
+                    Send AddComboItem (String(equipo.ID)) (Trim(equipo.Nombre))
+                    Find gt equipo by 1
+                Loop
+                Clear equipo
+                If (not(IsNullRowID(riAnterior))) Move (FindByRowID(equipo.File_Number, riAnterior)) to bRestaurado
+            End_Procedure
+
+            Procedure OnChange String sNewValue String sOldValue
+                Send AplicarFiltros of oSelectEntrenador
+            End_Procedure
+        End_Object
+
+        Object oFiltroLiga is a cWebCombo
+            Set psLabel to "Liga"
+            Set peLabelPosition to lpTop
+            Set piColumnSpan to 3
+            Set pbServerOnChange to True
+
+            Procedure OnFill
+                RowID riAnterior
+                Boolean bRestaurado
+                Send AddComboItem "" "Todas"
+                Move (GetRowID(liga.File_Number)) to riAnterior
+                Clear liga
+                Find gt liga by 1
+                While (Found)
+                    Send AddComboItem (String(liga.ID)) (Trim(liga.Nombre))
+                    Find gt liga by 1
+                Loop
+                Clear liga
+                If (not(IsNullRowID(riAnterior))) Move (FindByRowID(liga.File_Number, riAnterior)) to bRestaurado
+            End_Procedure
+
+            Procedure OnChange String sNewValue String sOldValue
+                Send AplicarFiltros of oSelectEntrenador
+            End_Procedure
+        End_Object
+
+        Object oLimpiarFiltros is a cWebButton
+            Set psCaption to "Limpiar"
+            Set piColumnSpan to 1
+            Set piColumnIndex to 11
+
+            Procedure OnClick
+                WebSet psValue of oFiltroNacionalidad to ""
+                WebSet psValue of oFiltroEquipo to ""
+                WebSet psValue of oFiltroLiga to ""
+                Send AplicarFiltros of oSelectEntrenador
+            End_Procedure
+        End_Object
+    End_Object
 
 
     Object oList is a cWebList
