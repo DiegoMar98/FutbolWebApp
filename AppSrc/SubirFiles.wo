@@ -1,0 +1,172 @@
+// Vista de carga segura de documentos PDF.
+
+Use cWebView.pkg
+Use cWebGroup.pkg
+Use cWebLabel.pkg
+Use cWebFileUploadButton.pkg
+Use cWebDragDropFileHelper.pkg
+Use seq_chnl.pkg
+
+Object oSubirFiles is a cWebView
+    Set psCaption to "Subir PDFs"
+    Set peWebViewStyle to wvsDrilldown
+    Set pbShowCaption to False
+    Set piColumnCount to 12
+    Set piMaxWidth to 1024
+
+    Function NombreArchivoSeguro String sNombre Returns String
+        Integer iPos
+        String sResultado
+
+        Move (Trim(sNombre)) to sResultado
+        Move (RightPos("\", sResultado)) to iPos
+        If (iPos > 0) Move (Right(sResultado, Length(sResultado) - iPos)) to sResultado
+        Move (Replace("/", "_", sResultado)) to sResultado
+        Move (Replace("\", "_", sResultado)) to sResultado
+        Move (Replace(":", "_", sResultado)) to sResultado
+        Move (Replace("..", "_", sResultado)) to sResultado
+        Move (Replace("*", "_", sResultado)) to sResultado
+        Move (Replace("?", "_", sResultado)) to sResultado
+        Move (Replace("<", "_", sResultado)) to sResultado
+        Move (Replace(">", "_", sResultado)) to sResultado
+        Move (Replace("|", "_", sResultado)) to sResultado
+        Function_Return sResultado
+    End_Function
+
+    Function EsPDF String sNombre BigInt iBytes Returns Boolean
+        String sExtension
+        Integer iPos
+
+        Move (Lowercase(Trim(sNombre))) to sNombre
+        Move (RightPos(".", sNombre)) to iPos
+        If (iPos <= 0) Function_Return False
+        Move (Right(sNombre, Length(sNombre) - iPos)) to sExtension
+        If (sExtension <> "pdf") Function_Return False
+        If (iBytes > 20971520) Function_Return False
+        Function_Return True
+    End_Function
+
+    Function RutaDestino String sCarpeta String sNombre Returns String
+        Boolean bExiste
+        Integer iNumero
+        String sBase sRuta
+
+        Get NombreArchivoSeguro sNombre to sBase
+        If (sBase = "") Move "documento.pdf" to sBase
+        Move ("..\Data\" + sCarpeta + "\" + sBase) to sRuta
+        Move 0 to iNumero
+        File_Exist sRuta bExiste
+        While (bExiste)
+            Increment iNumero
+            Move ("..\Data\" + sCarpeta + "\pdf_" + String(iNumero) + "_" + sBase) to sRuta
+            File_Exist sRuta bExiste
+        Loop
+        Function_Return sRuta
+    End_Function
+
+    Function FirmaPDFValida String sRuta Returns Boolean
+        Integer iCanal
+        Boolean bExiste
+        String sFirma
+
+        File_Exist sRuta bExiste
+        If (not(bExiste)) Function_Return False
+        Move (Seq_New_Channel()) to iCanal
+        If (iCanal < 0) Function_Return False
+        Direct_Input channel iCanal sRuta
+        Read_Block sFirma 5
+        Close_Input iCanal
+        Send Seq_Release_Channel iCanal
+        Function_Return (Left(sFirma, 5) = "%PDF-")
+    End_Function
+
+    Procedure ValidarArchivo String sNombre String sRuta
+        Boolean bValido
+
+        Get FirmaPDFValida sRuta to bValido
+        If (not(bValido)) Begin
+            EraseFile sRuta
+            Send ShowInfoBox "El archivo no contiene una firma PDF valida y ha sido rechazado."
+        End
+        Else Begin
+            Send ShowInfoBox ("PDF almacenado: " + sNombre)
+        End
+    End_Procedure
+
+    Object oContenido is a cWebGroup
+        Set pbShowBorder to False
+        Set pbShowCaption to False
+        Set piColumnCount to 12
+        Set piColumnSpan to 0
+
+        Object oInstrucciones is a cWebLabel
+            Set psCaption to "Solo se aceptan archivos PDF de hasta 20 MB."
+            Set piColumnSpan to 12
+        End_Object
+
+        Object oSubirBlanco is a cWebFileUploadButton
+            Set psCaption to "Seleccionar PDF(s) para blanco"
+            Set pbMultiFile to True
+            Set psAccept to "application/pdf,.pdf"
+            Set piColumnSpan to 12
+
+            Function OnFileUpload String sFileName BigInt iBytes String sMime Returns String
+                Boolean bValido
+                String sRuta
+
+                Get EsPDF of oSubirFiles sFileName iBytes to bValido
+                If (not(bValido)) Begin
+                    Send ShowInfoBox "Solo se aceptan PDFs validos de hasta 20 MB."
+                    Function_Return ""
+                End
+                Get RutaDestino of oSubirFiles "blanco" sFileName to sRuta
+                Function_Return sRuta
+            End_Function
+
+            Procedure OnFileFinished String sFileName String sLocalPath
+                Send ValidarArchivo of oSubirFiles sFileName sLocalPath
+            End_Procedure
+        End_Object
+
+        Object oBlanco is a cWebGroup
+            Set psCaption to "Blanco - arrastra aqui tus PDFs"
+            Set psCSSClass to "PdfDropZone"
+            Set piColumnSpan to 6
+            Set piHeight to 180
+        End_Object
+
+        Object oNegro is a cWebGroup
+            Set psCaption to "Negro - arrastra aqui tus PDFs"
+            Set psCSSClass to "PdfDropZone"
+            Set piColumnSpan to 6
+            Set piHeight to 180
+        End_Object
+    End_Object
+
+    Object oFileDropHelper is a cWebDragDropFileHelper
+        Set pbMultiFile to True
+
+        Procedure OnFileFinished String sFileName String sLocalPath
+            Send ValidarArchivo of oSubirFiles sFileName sLocalPath
+        End_Procedure
+
+        Function OnFileDrop String sFileName BigInt iBytes String sMime Handle hoDropTarget WebDropPosition eDropPosition Returns String
+            Boolean bValido
+            String sCarpeta
+
+            Get EsPDF of oSubirFiles sFileName iBytes to bValido
+            If (not(bValido)) Begin
+                Send ShowInfoBox "Solo se aceptan PDFs validos de hasta 20 MB."
+                Function_Return ""
+            End
+            If (hoDropTarget = oBlanco) Move "blanco" to sCarpeta
+            Else If (hoDropTarget = oNegro) Move "negro" to sCarpeta
+            Else Function_Return ""
+            Get RutaDestino of oSubirFiles sCarpeta sFileName to sCarpeta
+            Function_Return sCarpeta
+        End_Function
+
+        Send RegisterDropTarget oBlanco C_WebDropOnControl
+        Send RegisterDropTarget oNegro C_WebDropOnControl
+    End_Object
+End_Object
